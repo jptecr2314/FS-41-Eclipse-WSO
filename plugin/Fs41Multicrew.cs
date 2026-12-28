@@ -48,7 +48,30 @@ namespace JpT.NuclearOption.Fs41Wso
             internal INetworkPlayer Pilot, Guest;
             internal AiSortie Ai;
             internal uint Lease;
-            internal float NextCommand, NextJammer;
+            internal float NextJammer;
+            private readonly Dictionary<Fs41WsoAction, float> repeatAfter = new Dictionary<Fs41WsoAction, float>();
+            private float credits = 4f, lastRefill;
+
+            internal bool TryCommand(Fs41WsoAction action, float now)
+            {
+                // Several distinct inputs can arrive in a single network update.
+                // Allow a burst of four but keep the sustained rate at ten per second.
+                const float interval = .10f;
+                if (repeatAfter.TryGetValue(action, out float until) && now < until) return false;
+                credits = Mathf.Min(4f, credits + (now - lastRefill) / interval);
+                lastRefill = now;
+                if (credits < 1f) return false;
+                credits -= 1f;
+                repeatAfter[action] = now + interval;
+                return true;
+            }
+
+            internal void ResetCommands()
+            {
+                repeatAfter.Clear();
+                credits = 4f;
+                lastRefill = NextJammer = 0;
+            }
         }
 
         private const byte Protocol = 4;
@@ -312,8 +335,7 @@ namespace JpT.NuclearOption.Fs41Wso
             var guest = seat.Guest;
             seat.Guest = null;
             seat.Lease = 0;
-            seat.NextCommand = 0;
-            seat.NextJammer = 0;
+            seat.ResetCommands();
             Reply(guest, closed);
             Reply(seat.Pilot, Message(Fs41CrewOp.PilotSeat, aircraftId));
         }
@@ -389,11 +411,7 @@ namespace JpT.NuclearOption.Fs41Wso
                         if (now < usingSeat.NextJammer) return;
                         usingSeat.NextJammer = now + .25f;
                     }
-                    else if (action != Fs41WsoAction.JammerOff)
-                    {
-                        if (now < usingSeat.NextCommand) return;
-                        usingSeat.NextCommand = now + .10f;
-                    }
+                    else if (action != Fs41WsoAction.JammerOff && !usingSeat.TryCommand(action, now)) return;
                     if (usingSeat.Ai != null)
                     {
                         var aircraft = usingSeat.Aircraft;

@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.2](https://github.com/jptecr2314/FS-41-Eclipse-WSO/releases/download/v0.1.2/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.3](https://github.com/jptecr2314/FS-41-Eclipse-WSO/releases/download/v0.1.3/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.2 on the host and both seats.** The crew protocol changed in this release. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.3 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -36,7 +36,13 @@ Look down to clear the HUD and read the displays. Hold **Alt** and click a tab, 
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
 
-## Test coverage
+## Dedicated multiplayer in v0.1.3
+
+Two crews boarded separate Eclipses in the same private session. Both WSOs selected their own pilot, switched stations and operated their own radar. After one connection dropped, the pilot kept control. The returning WSO joined the reopened seat while the other crew stayed together.
+
+The test used four automated clients on one PC with 320 ms and 440 ms of simulated round-trip latency. Separate Steam accounts over the internet still need testing.
+
+## Earlier flight tests
 
 - **Single player** — selected the rear seat, switched to a stock aircraft and back, then boarded with an AI pilot.
 - **Local UDP** — two players launched separate Eclipses with AI pilots. Both aircraft took off. Both WSOs had a HUD and working displays, toggled radar and selected a missile station. One WSO left without interrupting the other.
