@@ -26,7 +26,10 @@ namespace JpT.NuclearOption.Fs41Wso
             internal uint Variant, Request;
             internal ulong Order;
             internal bool AsWso;
-            internal CrewQueueEntry Partner;
+            internal CrewQueueEntry Partner, Invitation;
+            internal bool Quick, Incoming;
+            internal uint InvitationId;
+            internal float Expires;
             internal float BoardingDeadline;
             internal AiSortie Ai;
         }
@@ -83,6 +86,7 @@ namespace JpT.NuclearOption.Fs41Wso
             if (variant == 0 || !CrewQueueAvailable || IsQueuedFor(definition) && QueuedAsWso == asWso) return;
             if (++queueSequence == 0) ++queueSequence;
             pendingQueuedBoard = 0;
+            ResetChoice();
             aiLaunch = AiLaunch.None;
             queuedVariant = variant;
             QueuedAsWso = asWso;
@@ -108,6 +112,7 @@ namespace JpT.NuclearOption.Fs41Wso
         private void ClearLocalQueue()
         {
             aiLaunch = AiLaunch.None;
+            ResetChoice();
             queuedVariant = 0;
             pendingQueuedBoard = 0;
             if (!guestBoarding) boardingVariant = 0;
@@ -148,7 +153,12 @@ namespace JpT.NuclearOption.Fs41Wso
             if (state.Aircraft != queuedVariant) return;
             QueuedAsWso = (state.Action & 1) != 0;
             IsMatched = (state.Action & 2) != 0;
-            // Older hosts never advertise this option. A match takes precedence over a late click.
+            Quick = (state.Action & Auto) != 0;
+            Incoming = (state.Action & Received) != 0;
+            OtherPlayer = state.Target;
+            invitationId = state.ExpectedTarget;
+            if (IsMatched || OtherPlayer != 0) candidates.Clear();
+            // A match or an incoming request takes precedence over a late AI click.
             if (QueuedAsWso && !IsMatched && (state.Action & ApproveAi) != 0 && aiLaunch == AiLaunch.Requested)
             {
                 aiLaunch = AiLaunch.Approved;
@@ -156,9 +166,13 @@ namespace JpT.NuclearOption.Fs41Wso
                 return;
             }
             aiLaunch = (state.Action & OfferAi) != 0 ? AiLaunch.Offered : AiLaunch.None;
-            queueStatus = IsMatched
-                ? (QueuedAsWso ? "Pilot found. Waiting for them to fly." : "WSO found. Select your loadout and fly.")
-                : (QueuedAsWso ? "Waiting for a pilot on your team…" : "Waiting for a WSO on your team…");
+            queueStatus = IsMatched ? (QueuedAsWso ? "Waiting for pilot to fly" : "Crew ready")
+                : OtherPlayer != 0 ? (Incoming ? (QueuedAsWso ? "Pilot invitation" : "WSO request") : "Awaiting reply")
+                : (state.Action & Gone) == Gone ? "Partner unavailable"
+                : (state.Action & Denied) != 0 ? "Request declined"
+                : (state.Action & Expired) != 0 ? "Request expired"
+                : Quick ? "Searching for crew…"
+                : QueuedAsWso ? "Available pilots" : "Available WSOs";
         }
 
         private void UpdateLocalQueue()
@@ -197,42 +211,35 @@ namespace JpT.NuclearOption.Fs41Wso
                 AsWso = request.Action == 1
             };
             crewQueue.Add(sender, entry);
+            rosterDirty = true;
             SweepCrewQueue();
             if (entry.Partner == null) ReportQueue(entry);
-        }
-
-        private static void ReportQueue(CrewQueueEntry entry)
-        {
-            byte state = (byte)((entry.AsWso ? 1 : 0) | (entry.Partner != null ? 2 : 0) |
-                (entry.AsWso && entry.Partner == null ? (entry.Ai == null ? OfferAi : ApproveAi) : 0));
-            Reply(entry.Peer, Message(Fs41CrewOp.QueueState, entry.Variant, entry.Request, state));
         }
 
         private void DropQueueEntry(CrewQueueEntry entry, CrewQueueReason reason, bool notifyEntry = true)
         {
             if (!crewQueue.Remove(entry.Peer)) return;
+            rosterDirty = true;
+            if (entry.Invitation != null) EndInvitation(entry, Gone, false);
             if (notifyEntry)
                 Reply(entry.Peer, Message(Fs41CrewOp.QueueState, lease: entry.Request, target: (uint)reason));
             if (entry.Partner == null) return;
             CrewQueueEntry waiting = entry.Partner;
             entry.Partner = waiting.Partner = null;
-            ReportQueue(waiting);
+            waiting.BoardingDeadline = 0;
+            ReportQueue(waiting, Gone);
         }
 
         private void MatchWaitingCrew()
         {
-            var waitingPilots = crewQueue.Values.Where(entry => !entry.AsWso && entry.Partner == null && !entry.Player.Aircraft)
+            var waitingPilots = crewQueue.Values.Where(entry => !entry.AsWso && entry.Quick && Available(entry))
                 .OrderBy(entry => entry.Order);
             foreach (CrewQueueEntry pilot in waitingPilots)
             {
-                CrewQueueEntry wso = crewQueue.Values.Where(entry => entry.AsWso && entry.Partner == null && entry.Ai == null &&
-                    entry.Variant == pilot.Variant && entry.Team == pilot.Team && !entry.Player.Aircraft)
+                CrewQueueEntry wso = crewQueue.Values.Where(entry => entry.AsWso && entry.Quick && Compatible(pilot, entry))
                     .OrderBy(entry => entry.Order).FirstOrDefault();
                 if (wso == null) continue;
-                pilot.Partner = wso;
-                wso.Partner = pilot;
-                ReportQueue(pilot);
-                ReportQueue(wso);
+                Pair(pilot, wso);
             }
         }
 
@@ -245,6 +252,7 @@ namespace JpT.NuclearOption.Fs41Wso
                     DropQueueEntry(entry, CrewQueueReason.Unavailable);
                     continue;
                 }
+                if (entry.Invitation != null && Time.unscaledTime >= entry.Expires) EndInvitation(entry, Expired);
                 Aircraft plane = player.Aircraft;
                 if (plane && (entry.AsWso || entry.Partner == null || plane.disabled ||
                     plane.definition && VariantCode(plane.definition) != entry.Variant))
@@ -255,13 +263,14 @@ namespace JpT.NuclearOption.Fs41Wso
             MatchWaitingCrew();
             foreach (CrewQueueEntry pilot in crewQueue.Values.Where(entry => !entry.AsWso && entry.Partner != null).ToArray())
                 TryBoardMatchedCrew(pilot);
+            PublishRoster();
         }
 
         private void ReserveAiPilot(INetworkPlayer peer, Player player, FS41CrewOpsPacket request)
         {
             if (!crewQueue.TryGetValue(peer, out var entry) || entry.Request != request.Lease ||
                 entry.Variant != request.Aircraft || !entry.AsWso || entry.Player != player || entry.Ai != null) return;
-            if (entry.Partner != null)
+            if (entry.Partner != null || entry.Invitation != null)
             {
                 ReportQueue(entry);
                 return;
@@ -275,11 +284,14 @@ namespace JpT.NuclearOption.Fs41Wso
                 {
                     var owned = player.OwnedAirframes[i];
                     if (!TandemDefinition(owned.Definition)) continue;
+                    entry.Quick = false;
+                    rosterDirty = true;
                     entry.Ai = new AiSortie
                     {
                         Player = player, Airframe = owned, Deadline = Time.unscaledTime + 30f
                     };
                     ReportQueue(entry);
+                    PublishRoster();
                     return;
                 }
             }

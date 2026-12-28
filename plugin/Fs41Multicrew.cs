@@ -19,13 +19,14 @@ namespace JpT.NuclearOption.Fs41Wso
     {
         List, Listed, Available, Open, Close, Join, Leave, PilotSeat, GuestSeat, Closed, RequestAction, RunAction,
         Refused, PilotActionResult, GuestActionResult, QueueCrew, CancelQueue, QueueState,
-        EjectRear, RearEjectionCanopy, CrewLoss, CrewEjected, RequestAiPilot
+        EjectRear, RearEjectionCanopy, CrewLoss, CrewEjected, RequestAiPilot,
+        CrewList, Candidate, QuickMatch, Invite, Accept, Decline
     }
 }
 
 namespace JpT.NuclearOption.Fs41Wso.Networking
 {
-    // Eclipse multicrew protocol 3. The full type name determines this ID.
+    // The full type name determines the message ID. The payload carries the protocol version.
     internal struct FS41CrewOpsPacket
     {
         internal Fs41CrewOp Operation;
@@ -50,8 +51,8 @@ namespace JpT.NuclearOption.Fs41Wso
             internal float NextCommand, NextJammer;
         }
 
-        private const byte Protocol = 3;
-        private const string CrewReadyMessage = "FS-41 multicrew 3 ready";
+        private const byte Protocol = 4;
+        private const string CrewReadyMessage = "FS-41 multicrew 4 ready";
         private const string ServiceKey = "jpt.fs41wso.crew";
         private static readonly AccessTools.FieldRef<NetworkIdentity, HashSet<INetworkPlayer>> Observers =
             AccessTools.FieldRefAccess<NetworkIdentity, HashSet<INetworkPlayer>>("observers");
@@ -284,8 +285,11 @@ namespace JpT.NuclearOption.Fs41Wso
             Fs41WsoView.Exit();
         }
 
+        private uint operatorId;
+
         private void ClearPilot()
         {
+            operatorId = 0;
             var plane = ClientAircraft(pilotAircraft);
             if (plane) Fs41WsoControls.Release(plane);
             pilotSeatOpen = false;
@@ -410,6 +414,12 @@ namespace JpT.NuclearOption.Fs41Wso
                         Reply(responding.Guest, msg);
                     }
                     break;
+                case Fs41CrewOp.QuickMatch:
+                case Fs41CrewOp.Invite:
+                case Fs41CrewOp.Accept:
+                case Fs41CrewOp.Decline:
+                    HandleCrewChoice(sender, player, msg);
+                    break;
                 case Fs41CrewOp.RequestAiPilot:
                     ReserveAiPilot(sender, player, msg);
                     break;
@@ -431,7 +441,8 @@ namespace JpT.NuclearOption.Fs41Wso
             seat.Guest = guest;
             if (++nextLease == 0) ++nextLease;
             seat.Lease = nextLease;
-            Reply(seat.Pilot, Message(Fs41CrewOp.PilotSeat, aircraftId, seat.Lease));
+            if (seat.Pilot != null && PlayerFor(guest, out var operatorPlayer))
+                Reply(seat.Pilot, Message(Fs41CrewOp.PilotSeat, aircraftId, seat.Lease, target: operatorPlayer.NetId));
             // Cold Front only sends radar toggles to current observers. Give a
             // newly seated WSO the server state without issuing a pilot command.
             // GuestSeat's unused action byte stays zero for older hosts/no radar.
@@ -460,6 +471,7 @@ namespace JpT.NuclearOption.Fs41Wso
                     }
                     pilotAircraft = msg.Aircraft;
                     pilotLease = msg.Lease;
+                    operatorId = msg.Target;
                     pilotSeatOpen = true;
                     waitingUntil = 0;
                     notice = msg.Lease == 0 ? "Rear seat open to your team." : "WSO aboard.";
@@ -481,6 +493,10 @@ namespace JpT.NuclearOption.Fs41Wso
                         waitingUntil = 0;
                         StartCoroutine(BoardRearSeat(msg.Aircraft, msg.Lease, msg.Action));
                     }
+                    break;
+                case Fs41CrewOp.CrewList:
+                case Fs41CrewOp.Candidate:
+                    ReceiveRoster(msg);
                     break;
                 case Fs41CrewOp.QueueState:
                     ApplyQueueState(msg);
@@ -584,6 +600,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 if (GameManager.gameState == GameState.Multiplayer) aiSorties.Clear();
                 seats.Clear();
                 crewQueue.Clear();
+                rosterDirty = false;
                 serverHandler = server.MessageHandler;
                 serverHandler.RegisterHandler<FS41CrewOpsPacket>(OnServerMessage, allowUnauthenticated: false);
             }
@@ -613,6 +630,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 if (GameManager.gameState == GameState.Multiplayer) aiSorties.Clear();
                 seats.Clear();
                 crewQueue.Clear();
+                rosterDirty = false;
             }
             else if (Time.unscaledTime >= nextSweep && (seats.Count > 0 || crewQueue.Count > 0 || aiSorties.Count > 0))
             {
@@ -690,13 +708,13 @@ namespace JpT.NuclearOption.Fs41Wso
         {
             if (GameManager.GetLocalPlayer(out Player player) && Tandem(player.Aircraft))
             {
-                GUILayout.Label(pilotLease != 0 ? "Pilot · WSO aboard" : "Pilot");
+                GUILayout.Label(pilotLease != 0 ? "Pilot · WSO " + CrewName(operatorId) : "Pilot");
                 GUILayout.Label("Opening the rear seat delegates weapon systems to a teammate.");
                 if (GUILayout.Button(pilotSeatOpen ? "Close rear seat" : "Open rear seat")) SetSeatOpen(!pilotSeatOpen);
             }
             else if (WsoAircraft)
             {
-                GUILayout.Label(WsoAircraft.definition.code + " · WSO");
+                GUILayout.Label("WSO · Pilot " + (WsoAircraft.Player ? CrewName(WsoAircraft.Player.NetId) : "AI"));
                 DrawControls(WsoAircraft);
                 if (GUILayout.Button("Focus MFDs")) SetWindow(false);
                 if (GUILayout.Button("Eject")) RequestRearEjection();
@@ -713,7 +731,8 @@ namespace JpT.NuclearOption.Fs41Wso
                 foreach (uint aircraftId in available.OrderBy(value => value))
                 {
                     Aircraft plane = ClientAircraft(aircraftId);
-                    if (plane && GUILayout.Button("Join " + plane.definition.code + "  #" + aircraftId)) Join(aircraftId);
+                    if (plane && plane.Player && GUILayout.Button("Join " + CrewName(plane.Player.NetId) + " · " + plane.definition.code))
+                        Join(aircraftId);
                 }
                 GUILayout.EndScrollView();
             }

@@ -8,9 +8,16 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Use the same versions on the host and clients. Select **WSO** to wait for a teammate flying an Eclipse in your faction. If a pilot joins, they choose the loadout and launch. You can also join an open rear seat via F7.
+Run **0.1.2** on the host and all players using crew features. This build uses a new crew protocol.
 
-While waiting, you can choose **Fly with AI pilot** instead. Use your own airframe and loadout, just like in single player. Buy or requisition an Eclipse first if needed. The host confirms the AI pilot only if you are still unmatched. The AI flies while you operate the rear seat. **Cancel** leaves the queue without launching.
+1. Choose **Pilot** or **WSO** on the Eclipse. The list shows players on your team waiting for the other seat.
+2. As WSO, press **Join** beside a pilot. As pilot, press **Invite** beside a WSO. The other player can **Accept** or **Decline**. A request reserves both players for up to 25 seconds. Use **Withdraw** to return to the list.
+3. For automatic pairing, both players can opt into **Quick Match**. **Stop search** returns to manual selection.
+4. Check both names and **READY** before launch. The pilot chooses the loadout and presses **Fly**. **Leave crew** dissolves the pair before launch. **Cancel** exits the waiting list.
+
+While waiting without a pending request, a WSO can choose **Fly with AI Pilot** using their own airframe and loadout. Buy or requisition an Eclipse first if needed. The host confirms the AI only if you are still available.
+
+Already flying? Use **F7** to open your rear seat to your team. This is an open seat, so the first eligible teammate can join directly. The F7 list shows pilot names.
 
 ## Rear seat
 

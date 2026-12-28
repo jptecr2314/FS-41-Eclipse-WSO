@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace JpT.NuclearOption.Fs41Wso
 {
-    internal sealed class Fs41CrewSelector : MonoBehaviour
+    internal sealed partial class Fs41CrewSelector : MonoBehaviour
     {
         private static readonly AccessTools.FieldRef<AircraftSelectionMenu, Button> FlyButton =
             AccessTools.FieldRefAccess<AircraftSelectionMenu, Button>("flyButton");
@@ -253,6 +253,7 @@ namespace JpT.NuclearOption.Fs41Wso
             status.fontSizeMax = 18f;
             status.enableAutoSizing = true;
             Place(status.rectTransform, 0f, 1f, 0f, 1f, new Vector2(7f, 3f), new Vector2(-7f, -3f));
+            if (GameManager.gameState == GameState.Multiplayer) BuildCrewList(nativeFly, nativeText);
             menu.OnSelectedAircraftChange += OnSelectionChanged;
             Refresh();
         }
@@ -339,8 +340,12 @@ namespace JpT.NuclearOption.Fs41Wso
             bool hasStatus = !string.IsNullOrWhiteSpace(message);
             if (!hasStatus) message = string.Empty;
             UpdateFlyCaption(solo && asWso || aiOption);
-            if (laidOutQueued != queued || laidOutWso != asWso || laidOutStatus != hasStatus)
+            float extra = solo ? 0f : RefreshCrewList(queued ? crew : null, ref message);
+            if (laidOutQueued != queued || laidOutWso != asWso || laidOutStatus != hasStatus || listHeight != extra)
+            {
+                listHeight = extra;
                 LayoutRoles(queued, solo, asWso, hasStatus);
+            }
             if (status.text != message) status.text = message;
         }
 
@@ -385,7 +390,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 info = new PanelHeight(frame);
                 originalTop = readouts.offsetMax;
             }
-            float height = SeatHeight + (hasStatus ? 44f : 0f);
+            float height = SeatHeight + (hasStatus ? 44f : 0f) + listHeight;
             column.Reserve(height);
             info.Reserve(height);
             readouts.offsetMax = originalTop - Vector2.up * height;
@@ -404,7 +409,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 new Vector2(2, -row), new Vector2(queued ? -2 : 0, 0));
             Place((RectTransform)cancel.transform, 2f / 3f, 1f, 1f, 1f, new Vector2(2, -row), Vector2.zero);
             var statusRow = (RectTransform)status.transform.parent;
-            Place(statusRow, 0f, 1f, 0f, 1f, new Vector2(0, 2), new Vector2(0, -row));
+            Place(statusRow, 0f, 1f, 0f, 1f, new Vector2(0, 2 + listHeight), new Vector2(0, -row));
             SetActive(statusRow.gameObject, hasStatus);
             var events = EventSystem.current;
             var previousFocus = events ? events.currentSelectedGameObject : null;
