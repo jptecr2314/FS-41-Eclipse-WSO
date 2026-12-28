@@ -1,0 +1,14 @@
+{
+  "id": "fs41wso",
+  "artifact": {
+    "fileName": "FS-41-Eclipse-WSO.zip",
+    "version": "0.1.1",
+    "category": "preRelease",
+    "type": "plugin",
+    "gameVersion": "0.35",
+    "dependencies": [
+      { "id": "com.nikkorap.blueprinter", "version": "2.2.2" },
+      { "id": "aryx.fs41", "version": "1.2.5" }
+    ]
+  }
+}
