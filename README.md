@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.3](https://github.com/jptecr2314/FS-41-Eclipse-WSO/releases/download/v0.1.3/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.4](https://github.com/jptecr2314/FS-41-Eclipse-WSO/releases/download/v0.1.4/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.3 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.4 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -30,11 +30,27 @@ Already airborne? Use **F7** to open your rear seat to the team. The first eligi
 
 ## Rear cockpit
 
+Move the mouse to look around. The minimap follows your aircraft. Left-click a tracked enemy near the center of the view to designate it. Click empty sky to clear the designation.
+
+| Task | Controls |
+| --- | --- |
+| Select a missile or bomb | Use the weapon wheel, Next/Previous Weapon or Alt-click a station on **STRS**. |
+| Release the selected store | Use the mapped Fire button or Alt-click **RELEASE** when ready. The pilot keeps the guns. |
+| Use countermeasures | Cycle modes with Next Countermeasure and hold Countermeasures to activate. Alt-click **FLARES** or **JAMMER** on the left panel for direct access. |
+
+The rear cockpit now plays the native missile alarm. Warning lights respond to incoming missiles and terrain.
+
 Look down to clear the HUD and read the displays. Hold **Alt** and click a tab, scroll over a screen to change pages, or right-click to go back. **F7** opens crew controls. If the displays are dark on a cold start, check aircraft power with the pilot.
 
 ![Flight and stores displays, countermeasures and tactical scope](images/down.png)
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
+
+## Flight checks in v0.1.4
+
+In an offline flight with an AI pilot, the WSO switched stations, launched an AAM-45, used flares and toggled the jammer. A simulated missile threat activated the native alarm and flashing lights.
+
+On a local dedicated server, two automated clients verified the MFD station selection, radar controls and reconnection with 180 ms of simulated round-trip delay. Weapon release and countermeasures were tested offline. Physical mouse input and internet play with separate Steam accounts still need testing.
 
 ## Dedicated multiplayer in v0.1.3
 

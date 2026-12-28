@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace JpT.NuclearOption.Fs41Wso
 {
-    internal static class Fs41WsoView
+    internal static partial class Fs41WsoView
     {
         // The seated eye aligns with the rear headrest and clears the canopy bow.
         private static readonly Vector3 RearEye = Eclipse.Eye;
@@ -23,6 +23,7 @@ namespace JpT.NuclearOption.Fs41Wso
 
         internal static void InstallMapHooks(Harmony harmony)
         {
+            InstallRearInputs(harmony);
             // A spectator launch envelope is projected across the rear MFD glass.
             harmony.Patch(AccessTools.Method(typeof(global::NuclearOption.PhysicalHUD.PhysicalHUDRoot),
                 "UpdateSpectatorReticle"), prefix: new HarmonyMethod(typeof(Fs41WsoView), nameof(RearReticle)));
@@ -65,7 +66,7 @@ namespace JpT.NuclearOption.Fs41Wso
         }
 
         internal static void DrawPointer() { if (IsActive) active.pointer?.Draw(); }
-        internal static void ReleasePointer() => active?.pointer?.Release();
+        internal static void ReleasePointer() { active?.pointer?.Release(); active?.MouseLook(false); }
         internal static Vector3 LookDirection => IsActive ? active.Manager.transform.forward : Vector3.zero;
 
         internal static bool RadialMenuIsVisible
@@ -139,7 +140,42 @@ namespace JpT.NuclearOption.Fs41Wso
             private SkinnedMeshRenderer rearSkin;
             private bool restoreRearSkin, entered;
             private readonly List<Renderer> maskedFlightSymbols = new List<Renderer>();
-            private bool overlayWasEnabled;
+            private bool overlayWasEnabled, restoreMap, mapCaptured, lookCaptured, previousVisible;
+            private CursorLockMode previousLock;
+            private int wheelFrame = -1;
+            private RearWarnings warnings;
+            private RearWidgets widgets;
+            internal readonly Defense defense = new Defense();
+            internal void MouseLook(bool enable)
+            {
+                if (enable)
+                {
+                    if (!lookCaptured)
+                    {
+                        previousLock = Cursor.lockState;
+                        previousVisible = Cursor.visible;
+                        lookCaptured = true;
+                    }
+                    if (Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+                    if (Cursor.visible) Cursor.visible = false;
+                }
+                else if (lookCaptured)
+                {
+                    lookCaptured = false;
+                    if (Cursor.lockState != CursorLockMode.Locked) return;
+                    Cursor.lockState = previousLock;
+                    Cursor.visible = previousVisible;
+                }
+            }
+
+            private void ShowMap()
+            {
+                if (!DynamicMap.i || DynamicMap.mapMaximized) return;
+                var map = DynamicMap.i.gameObject;
+                if (!mapCaptured) { restoreMap = map.activeSelf; mapCaptured = true; }
+                bool visible = !GameplayUI.UIHidden;
+                if (map.activeSelf != visible) DynamicMap.EnableCanvas(visible);
+            }
             private float priorNear, priorOverlayFieldOfView, priorMainFieldOfView;
             private float yaw;
             private float pitch = RestingPitch;
@@ -166,8 +202,11 @@ namespace JpT.NuclearOption.Fs41Wso
                 restoreRearSkin = rearSkin && rearSkin.enabled;
                 if (rearSkin) rearSkin.enabled = false;
                 Aircraft.SetCockpitRenderers(true);
+                warnings = new RearWarnings(Aircraft);
+                warnings.Update();
                 Aircraft.SetDoppler(false);
                 FlightHud.EnableCanvas(false);
+                widgets = new RearWidgets();
                 // The native projected pilot ladder otherwise crosses both rear displays.
                 // Preserve pre-existing masks and leave target and warning markers live.
                 var hud = SceneSingleton<global::NuclearOption.PhysicalHUD.PhysicalHUDRoot>.i;
@@ -234,6 +273,21 @@ namespace JpT.NuclearOption.Fs41Wso
             internal void ReleasePresentation()
             {
                 pointer?.Dispose();
+                warnings?.Close();
+                warnings = null;
+                defense.Stop();
+                MouseLook(false);
+                if (mapCaptured && DynamicMap.i && !DynamicMap.mapMaximized)
+                    DynamicMap.EnableCanvas(restoreMap);
+                mapCaptured = false;
+                var menu = SceneSingleton<RadialMenuMain>.i;
+                if (menu && WheelAircraft(menu) == Aircraft)
+                {
+                    menu.CloseMenu();
+                    WheelAircraft(menu) = null;
+                }
+                widgets?.Restore();
+                widgets = null;
                 pointer = null;
                 foreach (var mask in spectatorMasks) mask.Restore();
                 spectatorMasks.Clear();
@@ -266,29 +320,33 @@ namespace JpT.NuclearOption.Fs41Wso
                     (Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt)))
                     DynamicMap.i.Minimize();
                 bool controlsAvailable = inputReady && !DynamicMap.mapMaximized;
-                bool freeLook = controlsAvailable && input.GetButton("Free Look");
-                bool available = controlsAvailable && Fs41Multicrew.Instance && Fs41Multicrew.Instance.MfdKeysAvailable;
-                bool pointing = pointer != null && pointer.Update(manager.mainCamera, available && display.Interactive);
-                navigation?.Update(input, available && display.Interactive && !freeLook && !pointing);
-                if (controlsAvailable && !pointing)
+                ShowMap();
+                warnings?.Update();
+                bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                bool ready = controlsAvailable && Fs41Multicrew.Instance && Fs41Multicrew.Instance.MfdKeysAvailable;
+                if (RadialMenuIsVisible) wheelFrame = Time.frameCount;
+                bool flying = ready && !alt && wheelFrame < Time.frameCount - 1 && Application.isFocused;
+                if (!flying) { MouseLook(false); defense.Stop(); }
+                pointer?.Update(manager.mainCamera, ready && display.Interactive);
+                navigation?.Update(input, flying && display.Interactive);
+                if (flying)
                 {
+                    MouseLook(true);
                     if (input.GetButtonDown("Center"))
                     {
                         yaw = 0f;
                         pitch = RestingPitch;
                     }
-                    if (freeLook || !PlayerSettings.virtualJoystickEnabled && !Cursor.visible)
-                    {
-                        float rate = 120f * PlayerSettings.viewSensitivity * Time.unscaledDeltaTime;
-                        yaw = Mathf.Clamp(yaw + rate * input.GetAxis("Pan View"), -155f, 155f);
-                        float tilt = rate * input.GetAxis("Tilt View") * (PlayerSettings.viewInvertPitch ? -1f : 1f);
-                        pitch = Mathf.Clamp(pitch + tilt, -60f, 65f);
-                    }
+                    float rate = 120f * PlayerSettings.viewSensitivity * Time.unscaledDeltaTime;
+                    yaw = Mathf.Clamp(yaw + rate * input.GetAxis("Pan View"), -155f, 155f);
+                    float tilt = rate * input.GetAxis("Tilt View") * (PlayerSettings.viewInvertPitch ? -1f : 1f);
+                    pitch = Mathf.Clamp(pitch + tilt, -60f, 65f);
                     fieldOfView = Mathf.Clamp(fieldOfView - 5f * input.GetAxis("Zoom View"), 35f, 100f);
                 }
                 manager.mainCamera.fieldOfView = Mathf.Lerp(manager.mainCamera.fieldOfView, fieldOfView, .2f);
                 manager.cockpitCamRender.fieldOfView = manager.mainCamera.fieldOfView;
                 ApplyPose(manager);
+                if (flying) ReadControls(input, Aircraft, manager.mainCamera);
                 display?.Update();
             }
 

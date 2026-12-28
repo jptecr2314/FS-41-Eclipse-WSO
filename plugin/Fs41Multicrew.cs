@@ -282,6 +282,13 @@ namespace JpT.NuclearOption.Fs41Wso
             notice = "Left rear seat.";
         }
 
+        internal void ToggleJammer()
+        {
+            jammerRequested = !jammerRequested;
+            if (jammerRequested) nextJammer = 0f;
+            else RequestAction(Fs41WsoAction.JammerOff);
+        }
+
         internal void RequestAction(Fs41WsoAction action, uint argument = 0)
         {
             if (TrySinglePlayerWsoAction(action, argument)) return;
@@ -774,11 +781,7 @@ namespace JpT.NuclearOption.Fs41Wso
             bool buttons = GUI.enabled;
             GUI.enabled = buttons && (jammerRequested || Fs41WsoControls.CanUseCountermeasure(plane, Fs41WsoAction.JammerOn));
             if (GUILayout.Button(jammerRequested ? "Stop jamming" : "Start jamming"))
-            {
-                jammerRequested = !jammerRequested;
-                if (jammerRequested) nextJammer = 0f;
-                else RequestAction(Fs41WsoAction.JammerOff);
-            }
+                ToggleJammer();
             GUI.enabled = buttons;
             GUILayout.EndHorizontal();
 

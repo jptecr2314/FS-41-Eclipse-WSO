@@ -8,7 +8,7 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.3** on the server and all players using crew features. The server now handles distinct inputs arriving together, such as switching weapons and toggling radar.
+Run **0.1.4** on the server and all players using crew features. The server now handles distinct inputs arriving together, such as switching weapons and toggling radar.
 
 1. Choose **Pilot** or **WSO** on the Eclipse. The list shows players on your team waiting for the other seat.
 2. As WSO, press **Join** beside a pilot. As pilot, press **Invite** beside a WSO. The other player can **Accept** or **Decline**. A request reserves both players for up to 25 seconds. Use **Withdraw** to return to the list.
@@ -24,7 +24,10 @@ Already flying? Use **F7** to open your rear seat to your team. This is an open 
 - The upper display starts on Flight and the lower on Stores. The left strip shows flares and jammer status. The right scope shows contacts tracked by your team within range.
 - The WSO HUD shows sensor status, flare count, jammer, view bearing, speed, radar altitude and the selected store. A designated track adds bearing, range, closure and a direction cue. The HUD clears when you look at any of the four displays or hold Alt to interact. Look outside to bring it back.
 - Hold Alt and click a tab on either central display. Scroll over a display to change its page. Right-click to go back. The mapped pitch, roll and yaw controls also navigate the displays.
-- Use F7 for stations, target designation, release, radar and countermeasures. The key is configurable in jpt.fs41wso.cfg. Actions depend on the aircraft's equipment, target and flight state. Countermeasures are inhibited on the ground.
+- Look around with the mouse. The minimap follows your aircraft. Left-click or use Select to designate a tracked enemy near the center of your view. Aim at empty sky and click to clear. Hold Alt to use the panels instead.
+- Use Next Weapon, Previous Weapon or the weapon wheel to select a missile or bomb. Use the mapped Fire control to release. Left-click is reserved for designation. On the Stores page, Alt-click a station, then Alt-click **RELEASE** when ready. Guns stay with the pilot.
+- Hold Countermeasures to use the mode indicated on your HUD. Next Countermeasure cycles available modes. Alt-click **FLARES** on the left panel for a burst or **JAMMER** to toggle jamming.
+- F7 also provides stations, target designation, release, radar and countermeasures. The key is configurable in jpt.fs41wso.cfg. Actions depend on the aircraft's equipment, target and flight state. Countermeasures are inhibited on the ground.
 - The normal eject command from the rear seat leaves the pilot aboard. Pilot ejection uses the Eclipse's native sequence.
 
 Jp.T

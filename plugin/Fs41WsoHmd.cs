@@ -177,7 +177,7 @@ namespace JpT.NuclearOption.Fs41Wso
             bool chaff = Fs41WsoControls.CanUseCountermeasure(aircraft, Fs41WsoAction.Chaff);
             bool jammer = Fs41WsoControls.CanUseCountermeasure(aircraft, Fs41WsoAction.JammerOn);
             string ecm = aircraft.GetECMIntensity() > .001f ? "ECM TX" : jammer ? "ECM STBY" : "ECM —";
-            countermeasures = $"FLR {flares}   " + (chaff ? "CHF   " : "") + ecm;
+            countermeasures = $"[{Fs41WsoView.DefenseName}]  FLR {flares}   " + (chaff ? "CHF   " : "") + ecm;
 
             var warning = aircraft.GetMissileWarningSystem();
             missileWarning = warning && warning.IsWarning();
