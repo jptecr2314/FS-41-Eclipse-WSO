@@ -8,7 +8,9 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.5** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+Run **0.1.6** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+
+The WSO visor uses the game's HUD filters for the active weapon and its safety state. Switching to an air-to-air missile lets ordinary ground contacts shrink to dots according to your HUD settings. Newly spotted or designated targets can still show full icons.
 
 1. Choose **Pilot** or **WSO** on the Eclipse. The list shows players on your team waiting for the other seat.
 2. As WSO, press **Join** beside a pilot. As pilot, press **Invite** beside a WSO. The other player can **Accept** or **Decline**. A request reserves both players for up to 25 seconds. Use **Withdraw** to return to the list.

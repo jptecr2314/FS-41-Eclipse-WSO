@@ -25,6 +25,9 @@ namespace JpT.NuclearOption.Fs41Wso
         private PhysicalBearing bearingApp;
         private PhysicalWeaponIndicator weaponApp;
         private WeaponStation displayedStation;
+        private HUDOptions markerOptions;
+        private WeaponStation markerStation;
+        private bool markerSafe;
         private int displayedAmmo;
         private bool refreshWeapon;
         // The native Refresh() only checks station identity, safety and colors.
@@ -175,11 +178,27 @@ namespace JpT.NuclearOption.Fs41Wso
             return label;
         }
 
+        // The rear seat does not own CombatHUD. Mirror the pilot's station
+        // and safety events without changing pilot authority or reapplying
+        // the preset on ammo changes, which would reset manual HUD filters.
+        private void SyncMarkerProfile(WeaponStation station, bool safe)
+        {
+            var options = HUDOptions.i;
+            if (!options || options.listModes == null || options.listModes.Count <= (int)HUDOptions.HUDMode.LOG)
+                return;
+            if (options == markerOptions && station == markerStation && safe == markerSafe) return;
+            options.AutomaticToggle(station, safe);
+            markerOptions = options;
+            markerStation = station;
+            markerSafe = safe;
+        }
+
         private void Update()
         {
             if (!aircraft || !Fs41WsoView.IsActive) return;
             var weapons = aircraft.weaponManager;
             var station = weapons ? weapons.currentWeaponStation : null;
+            if (station != null && !station.WeaponInfo) station = null;
             if (station != displayedStation || (station != null && station.Ammo != displayedAmmo))
             {
                 displayedStation = station;
@@ -202,7 +221,7 @@ namespace JpT.NuclearOption.Fs41Wso
 
             var warning = aircraft.GetMissileWarningSystem();
             missileWarning = warning && warning.IsWarning();
-            if (station != null && station.WeaponInfo)
+            if (station != null)
             {
                 safeStore = station.SafetyIsOn(aircraft);
                 string shortName = station.WeaponInfo.shortName;
@@ -220,6 +239,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 storeStatus = "SAFE";
             }
 
+            SyncMarkerProfile(station, safeStore);
             bool metric = PlayerSettings.unitSystem == PlayerSettings.UnitSystem.Metric;
             string speed = Number(aircraft.speed * (metric ? 3.6f : Knots)) + (metric ? " KM/H" : " KT");
             string altitude = Number(aircraft.radarAlt * (metric ? 1f : Feet)) + (metric ? " M" : " FT");

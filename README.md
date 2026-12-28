@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.5](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.5/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.6](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.6/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.5 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.6 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -45,6 +45,12 @@ Look down to read the displays. The flight instruments fade while the native not
 ![Flight and stores displays, countermeasures and tactical scope](images/down.png)
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
+
+## Ground contacts in v0.1.6
+
+Switch to the AAM-45 and ordinary ground contacts return to dots after the initial highlight. Designate a vehicle to pick it out of the group. The WSO visor now follows the pilot’s HUD filtering rules when the selected weapon or its safety state changes.
+
+In a controlled 3D HUD test, three tanks and one APC matched the Eclipse without this module. A separate offline flight with an AI pilot confirmed the filter change after takeoff. On a private dedicated server, an automated crew tested ammunition updates and reconnection with 240 ms of simulated round-trip delay. The selected station can change on reconnect.
 
 ## Flight checks in v0.1.5
 
