@@ -8,7 +8,7 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.4** on the server and all players using crew features. The server now handles distinct inputs arriving together, such as switching weapons and toggling radar.
+Run **0.1.5** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
 
 1. Choose **Pilot** or **WSO** on the Eclipse. The list shows players on your team waiting for the other seat.
 2. As WSO, press **Join** beside a pilot. As pilot, press **Invite** beside a WSO. The other player can **Accept** or **Decline**. A request reserves both players for up to 25 seconds. Use **Withdraw** to return to the list.

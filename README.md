@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.4](https://github.com/jptecr2314/FS-41-Eclipse-WSO/releases/download/v0.1.4/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.5](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.5/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.4 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.5 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -38,13 +38,19 @@ Move the mouse to look around. The minimap follows your aircraft. Left-click a t
 | Release the selected store | Use the mapped Fire button or Alt-click **RELEASE** when ready. The pilot keeps the guns. |
 | Use countermeasures | Cycle modes with Next Countermeasure and hold Countermeasures to activate. Alt-click **FLARES** or **JAMMER** on the left panel for direct access. |
 
-The rear cockpit now plays the native missile alarm. Warning lights respond to incoming missiles and terrain.
+The weapon count updates after release without switching stations. The rear cockpit plays the native missile alarm. Warning lights respond to incoming missiles and terrain.
 
-Look down to clear the HUD and read the displays. Hold **Alt** and click a tab, scroll over a screen to change pages, or right-click to go back. **F7** opens crew controls. If the displays are dark on a cold start, check aircraft power with the pilot.
+Look down to read the displays. The flight instruments fade while the native notch bar stays visible during a radar missile warning. Hold **Alt** and click a tab, scroll over a screen to change pages, or right-click to go back. **F7** opens crew controls. If the displays are dark on a cold start, check aircraft power with the pilot.
 
 ![Flight and stores displays, countermeasures and tactical scope](images/down.png)
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
+
+## Flight checks in v0.1.5
+
+With an AI pilot, the WSO fired an AAM-45 using the MFD and, in a separate flight, the mapped Fire action. The 3D indicator, WSO readout and stores page all went from six missiles to five. A simulated radar missile threat kept the notch bar active while the WSO looked down.
+
+Two crews on a private dedicated server received updated ammo counts with 240 ms of simulated round-trip delay. One WSO disconnected and rejoined the same aircraft. Both crews retained radar control with intact radars. These tests used automated clients on one PC. Live launches were tested offline.
 
 ## Flight checks in v0.1.4
 

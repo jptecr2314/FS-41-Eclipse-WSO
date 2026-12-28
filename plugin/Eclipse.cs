@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace JpT.NuclearOption.Fs41Wso
 {
-    [BepInPlugin("jpt.fs41wso", "FS-41 Eclipse WSO", "0.1.4")]
+    [BepInPlugin("jpt.fs41wso", "FS-41 Eclipse WSO", "0.1.5")]
     [BepInDependency("com.nikkorap.blueprinter")]
     [BepInDependency("Aryx_NavalInterceptor1")]
     public sealed class Eclipse : BaseUnityPlugin
