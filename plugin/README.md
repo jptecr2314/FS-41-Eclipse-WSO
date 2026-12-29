@@ -8,7 +8,27 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.8** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+Run **0.1.9** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+
+## WSO navigation
+
+Open the full map. **Right-click** to set a destination and **Shift + right-click** to append up to 12 points in total. **Left-click** still designates a tracked enemy. The numbered route stays active after closing the map. The **NAV** side key uses a free map slot and opens automatically when you place a point.
+
+Use **<** and **>** to select ALL LEGS or a particular waypoint. ALT and SPD set the targets for the leg **toward** that waypoint. All legs inherit the common settings until overridden. Press the waypoint name to return to ALL LEGS. Press an ALT or SPD value to clear its override. HOLD ALT temporarily takes priority over altitude targets. Changing the active altitude also releases the hold.
+
+* ALT adjusts in 500 m steps (500–16,000 m above sea level). SPD adjusts in 50 km/h steps (450–1,600 km/h).
+* HDG adjusts in 5 degree steps. A manual heading suspends the route. Press the heading value to resume.
+* CLIMB and DESC adjust the target altitude ramp in 5 m/s steps. RAD adjusts the orbit radius in 0.5 km steps. LEFT and RIGHT set the orbit direction. These settings apply to the whole flight. Press a numeric value to reset it.
+* Speed, altitude and vertical rate are guidance targets. Short legs, aircraft performance, terrain avoidance and turns can prevent reaching them. With a human pilot, the HUD shows the requested heading or bearing, altitude and speed.
+
+| NAV key | With an AI pilot |
+| --- | --- |
+| ORBIT | Circle the first waypoint, or the aircraft's current position if the route is empty. Replaces the route. |
+| HOLD ALT | Toggle the current altitude above sea level. Available above 30 m of terrain clearance. Terrain avoidance takes priority. With no route, hold course. |
+| RTB | Return to a compatible friendly airbase. The native pilot takes over for approach and landing. |
+| AUTO | Clear the route, orbit and flight settings. Resume autonomous flight. |
+
+You can plot a route on the ground. AI follows it after the takeoff phase. Threat avoidance and low fuel can override navigation. Once the native approach begins, the route controls are unavailable. With a human pilot, orders are advisory only. The pilot sees the route on the map and a bearing and distance cue on the HUD. The pilot keeps flight control. A new rear seat session starts with a clear route.
 
 Open the full map and left-click a tracked enemy icon to designate it for the aircraft. Click another contact to switch targets. Close the map to return to the rear seat with the designation intact. In the cockpit, left-click empty sky to clear the target.
 

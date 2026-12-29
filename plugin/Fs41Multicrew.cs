@@ -21,7 +21,7 @@ namespace JpT.NuclearOption.Fs41Wso
         List, Listed, Available, Open, Close, Join, Leave, PilotSeat, GuestSeat, Closed, RequestAction, RunAction,
         Refused, PilotActionResult, GuestActionResult, QueueCrew, CancelQueue, QueueState,
         EjectRear, RearEjectionCanopy, CrewLoss, CrewEjected, RequestAiPilot,
-        CrewList, Candidate, QuickMatch, Invite, Accept, Decline, RadarChanged
+        CrewList, Candidate, QuickMatch, Invite, Accept, Decline, RadarChanged, NavOrder, NavUpdate
     }
 }
 
@@ -48,6 +48,10 @@ namespace JpT.NuclearOption.Fs41Wso
             internal Aircraft Aircraft;
             internal INetworkPlayer Pilot, Guest;
             internal AiSortie Ai;
+            internal readonly Route Suggestions = new Route();
+            internal Route Plan => Ai?.Plan ?? Suggestions;
+            internal float NavWindow;
+            internal int NavCount;
             internal uint Lease;
             internal RadarMode LastRadar;
             internal float NextJammer;
@@ -76,8 +80,8 @@ namespace JpT.NuclearOption.Fs41Wso
             }
         }
 
-        private const byte Protocol = 4;
-        private const string CrewReadyMessage = "FS-41 multicrew 4 ready";
+        private const byte Protocol = 6;
+        private const string CrewReadyMessage = "FS-41 multicrew 5 ready";
         private const string ServiceKey = "jpt.fs41wso.crew";
         private static readonly AccessTools.FieldRef<NetworkIdentity, HashSet<INetworkPlayer>> Observers =
             AccessTools.FieldRefAccess<NetworkIdentity, HashSet<INetworkPlayer>>("observers");
@@ -192,6 +196,7 @@ namespace JpT.NuclearOption.Fs41Wso
             InstallCrewEjection(harmony);
             InstallCrewDeathFeed(harmony);
             InstallSinglePlayerWso(harmony);
+            InstallNavigation(harmony);
             harmony.Patch(AccessTools.Method(typeof(NetworkManagerNuclearOption), "OnServerAuthenticated"),
                 postfix: new HarmonyMethod(typeof(Fs41Multicrew), nameof(AdvertiseCrew)));
             harmony.Patch(AccessTools.Method(typeof(NetworkManagerNuclearOption), "HandleWaitingSceneProgressMessage"),
@@ -332,6 +337,8 @@ namespace JpT.NuclearOption.Fs41Wso
 
         private void ClearGuest()
         {
+            rearRoute.Clear();
+            rearHasAi = false;
             guestAircraft = guestLease = 0;
             guestRadar = RadarMode.Unknown;
             guestDesignatedTarget = 0;
@@ -345,6 +352,7 @@ namespace JpT.NuclearOption.Fs41Wso
 
         private void ClearPilot()
         {
+            pilotRoute.Clear();
             operatorId = 0;
             var plane = ClientAircraft(pilotAircraft);
             if (plane) Fs41WsoControls.Release(plane);
@@ -382,6 +390,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 else if (seat.Guest != null && !CanBoard(seat.Guest, seat)) ReleaseGuest(entry.Key, seat);
                 else if (seat.Guest != null)
                 {
+                    AdvanceRoute(seat.Aircraft, seat.Plan, seat);
                     var mode = Fs41WsoControls.ReadRadar(seat.Aircraft);
                     if (seat.LastRadar == mode) continue;
                     seat.LastRadar = mode;
@@ -396,6 +405,11 @@ namespace JpT.NuclearOption.Fs41Wso
             var server = NetworkManagerNuclearOption.i.Server;
             switch (msg.Operation)
             {
+                case Fs41CrewOp.NavOrder:
+                    if (seats.TryGetValue(msg.Aircraft, out var nav) && nav.Guest == sender &&
+                        nav.Lease != 0 && nav.Lease == msg.Lease && CanBoard(sender, nav))
+                        AcceptOrder(nav, msg);
+                    break;
                 case Fs41CrewOp.Open:
                     Aircraft plane = FindAircraft(server.World, msg.Aircraft);
                     if (!PilotOwns(sender, plane))
@@ -496,6 +510,8 @@ namespace JpT.NuclearOption.Fs41Wso
 
         private void GrantSeat(uint aircraftId, Seat seat, INetworkPlayer guest, uint queueRequest = 0)
         {
+            seat.Plan.Clear();
+            seat.NavCount = 0;
             seat.Guest = guest;
             if (++nextLease == 0) ++nextLease;
             seat.Lease = nextLease;
@@ -504,7 +520,9 @@ namespace JpT.NuclearOption.Fs41Wso
             // Cold Front only sends radar toggles to current observers. Give a
             // newly seated WSO the server state without issuing a pilot command.
             seat.LastRadar = Fs41WsoControls.ReadRadar(seat.Aircraft);
-            Reply(guest, Message(Fs41CrewOp.GuestSeat, aircraftId, seat.Lease, (byte)seat.LastRadar, queueRequest));
+            var grant = Message(Fs41CrewOp.GuestSeat, aircraftId, seat.Lease, (byte)seat.LastRadar, queueRequest);
+            grant.ExpectedTarget = seat.Ai != null ? 1u : 0u;
+            Reply(guest, grant);
         }
 
         private void OnClientMessage(INetworkPlayer sender, FS41CrewOpsPacket msg)
@@ -512,6 +530,12 @@ namespace JpT.NuclearOption.Fs41Wso
             if (sender != host || !Connected(sender)) return;
             switch (msg.Operation)
             {
+                case Fs41CrewOp.NavUpdate:
+                    if (msg.Lease != 0 && msg.Lease == guestLease && msg.Aircraft == guestAircraft)
+                        ReceiveNav(rearRoute, msg);
+                    else if (msg.Lease != 0 && msg.Lease == pilotLease && msg.Aircraft == pilotAircraft)
+                        ReceiveNav(pilotRoute, msg);
+                    break;
                 case Fs41CrewOp.Available:
                     if (msg.Aircraft != 0) available.Add(msg.Aircraft);
                     break;
@@ -522,6 +546,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 case Fs41CrewOp.PilotSeat:
                     if (pilotAircraft != msg.Aircraft || pilotLease != msg.Lease)
                     {
+                        pilotRoute.Clear();
                         var previous = ClientAircraft(pilotAircraft);
                         if (previous) Fs41WsoControls.Release(previous);
                     }
@@ -548,6 +573,8 @@ namespace JpT.NuclearOption.Fs41Wso
                     {
                         guestAircraft = msg.Aircraft;
                         guestLease = msg.Lease;
+                        rearRoute.Clear();
+                        rearHasAi = msg.ExpectedTarget == 1;
                         guestBoarding = true;
                         available.Clear();
                         waitingUntil = 0;
@@ -714,6 +741,7 @@ namespace JpT.NuclearOption.Fs41Wso
             }
             UpdateLocalQueue();
             UpdateSinglePlayerWso();
+            UpdateNavigation();
             ReadRearEjectionInput();
             bool windowAvailable = SinglePlayerWsoAircraft || GameManager.gameState == GameState.Multiplayer && CrewHostReady;
             if (windowAvailable && Input.GetKeyDown(windowKey.Value))
@@ -742,6 +770,7 @@ namespace JpT.NuclearOption.Fs41Wso
 
         private void OnDestroy()
         {
+            navigation.Dispose();
             SetWindow(false);
             if (SinglePlayerWsoAircraft) LeaveSinglePlayerWso();
             ClearGuest();
