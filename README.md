@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.7](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.7/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.8](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.8/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.7 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.8 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -45,6 +45,14 @@ Look down to read the displays. The flight instruments fade while the native not
 ![Flight and stores displays, countermeasures and tactical scope](images/down.png)
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
+
+## Map and radar in v0.1.8
+
+Open the full map as WSO and **left-click a tracked enemy**. Your pilot gets the same designation. Select a different contact to switch, or close the map to follow the target on TAC. Click empty sky from the cockpit to clear it.
+
+The rear seat now receives radar updates when the state changes and when you rejoin. **STBY** means the radar is switched off. **FAIL** means it is inoperative. The scan sector disappears in both cases. Team tracks can still appear on the scope.
+
+On the left display, **[FLARES]** and **[JAMMER]** tell you which countermeasure the button will operate. The separate jammer status shows whether it is transmitting.
 
 ## Tactical display in v0.1.7
 

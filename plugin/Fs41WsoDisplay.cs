@@ -249,9 +249,13 @@ namespace JpT.NuclearOption.Fs41Wso
             string flares = cm != null && cm.TryGetFlareEjector(out var bank) && bank ? bank.GetAmmo().ToString(CultureInfo.InvariantCulture) : "N/A";
             string ecm = aircraft.GetECMIntensity() > .001f ? "ON" :
                 Fs41WsoControls.CanUseCountermeasure(aircraft, Fs41WsoAction.JammerOn) ? "RDY" : "OFF";
-            canvas.Text(16, 5, 275, 44, "FLARES", 32, canvas.Dim, RearMfdCanvas.Align.Center);
-            canvas.Text(312, 5, 272, 44, "JAMMER", 32, canvas.Dim, RearMfdCanvas.Align.Center);
-            canvas.Line(300, 11, 300, 133, canvas.Rule, 3f);
+            string selected = Fs41WsoView.DefenseName;
+            bool flr = selected == "FLR", jam = selected == "ECM";
+            canvas.Text(16, 5, 275, 44, flr ? "[FLARES]" : "FLARES", 32, flr ? canvas.Green : canvas.Dim, RearMfdCanvas.Align.Center);
+            canvas.Text(312, 5, 272, 44, jam ? "[JAMMER]" : "JAMMER", 32, jam ? canvas.Green : canvas.Dim, RearMfdCanvas.Align.Center);
+            canvas.Line(300, 11, 300, selected == "CHF" ? 45 : 133, canvas.Rule, 3f);
+            if (selected == "CHF")
+                canvas.Text(209, 52, 182, 44, "[CHF]", 28, canvas.Green, RearMfdCanvas.Align.Center);
             canvas.Text(16, 52, 275, 80, flares, 52, flares == "0" ? canvas.Amber : RearMfdCanvas.White, RearMfdCanvas.Align.Center);
             canvas.Text(312, 52, 272, 80, ecm, 52, ecm == "ON" ? canvas.Amber : canvas.Green, RearMfdCanvas.Align.Center);
         }
@@ -502,8 +506,7 @@ namespace JpT.NuclearOption.Fs41Wso
             canvas.Text(x + labelWidth, y, width - labelWidth - 5, 26, value, 17, RearMfdCanvas.White, RearMfdCanvas.Align.Right);
         }
 
-        private string RadarState() => !aircraft.radar ? "N/A" :
-            !aircraft.radar.IsOperational() ? "FAIL" : aircraft.radar.activated ? "ON" : "STBY";
+        private string RadarState() => Fs41WsoControls.RadarLabel(aircraft);
 
         private static string Bearing(float angle) =>
             (Mathf.RoundToInt(Mathf.Repeat(angle, 360f)) % 360).ToString("000", CultureInfo.InvariantCulture);

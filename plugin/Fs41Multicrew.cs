@@ -12,6 +12,7 @@ using Mirage.Serialization;
 using NuclearOption.Networking;
 using UnityEngine;
 using Channel = Mirage.Channel;
+using RadarMode = JpT.NuclearOption.Fs41Wso.Fs41WsoControls.RadarMode;
 
 namespace JpT.NuclearOption.Fs41Wso
 {
@@ -20,7 +21,7 @@ namespace JpT.NuclearOption.Fs41Wso
         List, Listed, Available, Open, Close, Join, Leave, PilotSeat, GuestSeat, Closed, RequestAction, RunAction,
         Refused, PilotActionResult, GuestActionResult, QueueCrew, CancelQueue, QueueState,
         EjectRear, RearEjectionCanopy, CrewLoss, CrewEjected, RequestAiPilot,
-        CrewList, Candidate, QuickMatch, Invite, Accept, Decline
+        CrewList, Candidate, QuickMatch, Invite, Accept, Decline, RadarChanged
     }
 }
 
@@ -48,6 +49,7 @@ namespace JpT.NuclearOption.Fs41Wso
             internal INetworkPlayer Pilot, Guest;
             internal AiSortie Ai;
             internal uint Lease;
+            internal RadarMode LastRadar;
             internal float NextJammer;
             private readonly Dictionary<Fs41WsoAction, float> repeatAfter = new Dictionary<Fs41WsoAction, float>();
             private float credits = 4f, lastRefill;
@@ -85,6 +87,7 @@ namespace JpT.NuclearOption.Fs41Wso
         private INetworkPlayer host, advertisedHost;
         private uint nextLease, pilotAircraft, pilotLease, guestAircraft, guestLease;
         private uint guestDesignatedTarget;
+        private RadarMode guestRadar;
         private float nextSweep, waitingUntil, nextJammer;
         private bool pilotSeatOpen, windowOpen, jammerRequested, previousCursorVisible;
         private bool guestBoarding;
@@ -99,6 +102,28 @@ namespace JpT.NuclearOption.Fs41Wso
         internal bool MfdKeysAvailable => !windowOpen;
         internal static Fs41Multicrew Instance { get; private set; }
         internal Aircraft WsoAircraft => guestAircraft != 0 ? ClientAircraft(guestAircraft) : SinglePlayerWsoAircraft;
+
+        // An observer may still have a working local component after losing the nose
+        // on the server. Keep damage reports scoped to the current seat reservation.
+        internal static RadarMode RearRadar(Aircraft plane)
+        {
+            var local = Fs41WsoControls.ReadRadar(plane);
+            var crew = Instance;
+            if (!crew || !plane || crew.guestLease == 0 || crew.guestAircraft != plane.NetId ||
+                plane.IsServer || plane.LocalSim) return local;
+            if (crew.guestRadar == RadarMode.Missing || crew.guestRadar == RadarMode.Failed)
+                return crew.guestRadar;
+            return local;
+        }
+
+        private void ReceiveRadar(Aircraft plane, byte value)
+        {
+            if (value > (byte)RadarMode.Missing) return;
+            guestRadar = (RadarMode)value;
+            if (!plane || plane.LocalSim || plane.IsServer || !plane.radar || !plane.radar.IsOperational()) return;
+            if (guestRadar == RadarMode.On || guestRadar == RadarMode.Standby)
+                plane.radar.activated = guestRadar == RadarMode.On;
+        }
         private bool CrewHostReady => Connected(host) && (host.IsHost || advertisedHost == host);
 
         internal static void Install(BaseUnityPlugin owner, ConfigFile config, ManualLogSource logger)
@@ -308,6 +333,7 @@ namespace JpT.NuclearOption.Fs41Wso
         private void ClearGuest()
         {
             guestAircraft = guestLease = 0;
+            guestRadar = RadarMode.Unknown;
             guestDesignatedTarget = 0;
             guestBoarding = false;
             jammerRequested = false;
@@ -354,6 +380,13 @@ namespace JpT.NuclearOption.Fs41Wso
                 Seat seat = entry.Value;
                 if (!ValidPilot(seat)) Close(entry.Key, seat);
                 else if (seat.Guest != null && !CanBoard(seat.Guest, seat)) ReleaseGuest(entry.Key, seat);
+                else if (seat.Guest != null)
+                {
+                    var mode = Fs41WsoControls.ReadRadar(seat.Aircraft);
+                    if (seat.LastRadar == mode) continue;
+                    seat.LastRadar = mode;
+                    Reply(seat.Guest, Message(Fs41CrewOp.RadarChanged, entry.Key, seat.Lease, (byte)mode));
+                }
             }
         }
 
@@ -470,10 +503,8 @@ namespace JpT.NuclearOption.Fs41Wso
                 Reply(seat.Pilot, Message(Fs41CrewOp.PilotSeat, aircraftId, seat.Lease, target: operatorPlayer.NetId));
             // Cold Front only sends radar toggles to current observers. Give a
             // newly seated WSO the server state without issuing a pilot command.
-            // GuestSeat's unused action byte stays zero for older hosts/no radar.
-            byte radarState = seat.Aircraft && seat.Aircraft.radar
-                ? (byte)(seat.Aircraft.radar.activated ? 2 : 1) : (byte)0;
-            Reply(guest, Message(Fs41CrewOp.GuestSeat, aircraftId, seat.Lease, radarState, queueRequest));
+            seat.LastRadar = Fs41WsoControls.ReadRadar(seat.Aircraft);
+            Reply(guest, Message(Fs41CrewOp.GuestSeat, aircraftId, seat.Lease, (byte)seat.LastRadar, queueRequest));
         }
 
         private void OnClientMessage(INetworkPlayer sender, FS41CrewOpsPacket msg)
@@ -501,6 +532,10 @@ namespace JpT.NuclearOption.Fs41Wso
                     waitingUntil = 0;
                     notice = msg.Lease == 0 ? "Rear seat open to your team." : "WSO aboard.";
                     break;
+                case Fs41CrewOp.RadarChanged:
+                    if (guestLease != 0 && msg.Aircraft == guestAircraft && msg.Lease == guestLease)
+                        ReceiveRadar(ClientAircraft(guestAircraft), msg.Action);
+                    break;
                 case Fs41CrewOp.GuestSeat:
                     if (msg.Target != 0 && pendingQueuedBoard != msg.Target)
                     {
@@ -516,7 +551,8 @@ namespace JpT.NuclearOption.Fs41Wso
                         guestBoarding = true;
                         available.Clear();
                         waitingUntil = 0;
-                        StartCoroutine(BoardRearSeat(msg.Aircraft, msg.Lease, msg.Action));
+                        guestRadar = (RadarMode)msg.Action;
+                        StartCoroutine(BoardRearSeat(msg.Aircraft, msg.Lease));
                     }
                     break;
                 case Fs41CrewOp.CrewList:
@@ -567,7 +603,7 @@ namespace JpT.NuclearOption.Fs41Wso
             }
         }
 
-        private IEnumerator BoardRearSeat(uint aircraftId, uint lease, byte radarState)
+        private IEnumerator BoardRearSeat(uint aircraftId, uint lease)
         {
             float deadline = Time.unscaledTime + 3f;
             while (guestAircraft == aircraftId && guestLease == lease && !ClientAircraft(aircraftId) &&
@@ -580,8 +616,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 notice = "The aircraft is no longer available.";
                 yield break;
             }
-            if (!replica.LocalSim && !replica.IsServer && replica.radar && (radarState == 1 || radarState == 2))
-                replica.radar.activated = radarState == 2;
+            ReceiveRadar(replica, (byte)guestRadar);
             // The stock selector destroys its preview and restores camera settings at frame end.
             Airbase returnBase = Fs41CrewSelector.HideForBoarding();
             if (returnBase) yield return null;
@@ -777,7 +812,9 @@ namespace JpT.NuclearOption.Fs41Wso
             GUILayout.BeginHorizontal();
             ActionButton("Flares", Fs41WsoAction.Flare, Fs41WsoControls.CanUseCountermeasure(plane, Fs41WsoAction.Flare));
             ActionButton("Chaff", Fs41WsoAction.Chaff, Fs41WsoControls.CanUseCountermeasure(plane, Fs41WsoAction.Chaff));
-            ActionButton(plane.radar && plane.radar.activated ? "Radar · ON" : "Radar · OFF", Fs41WsoAction.ToggleRadar, plane.radar);
+            var mode = RearRadar(plane);
+            ActionButton("Radar · " + Fs41WsoControls.RadarLabel(plane), Fs41WsoAction.ToggleRadar,
+                mode == RadarMode.On || mode == RadarMode.Standby);
             bool buttons = GUI.enabled;
             GUI.enabled = buttons && (jammerRequested || Fs41WsoControls.CanUseCountermeasure(plane, Fs41WsoAction.JammerOn));
             if (GUILayout.Button(jammerRequested ? "Stop jamming" : "Start jamming"))

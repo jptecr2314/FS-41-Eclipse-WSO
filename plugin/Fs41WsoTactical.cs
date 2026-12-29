@@ -65,7 +65,7 @@ namespace JpT.NuclearOption.Fs41Wso
             units = metricScope ? " KM" : " NM";
             heading = aircraft.transform.eulerAngles.y;
             var scanner = sensor ? sensor.GetScanPoint() : null;
-            showingSector = sensor is Radar && sensor && sensor.activated && sensor.IsOperational() && scanner;
+            showingSector = sensor is Radar && scanner && Fs41Multicrew.RearRadar(aircraft) == Fs41WsoControls.RadarMode.On;
             if (showingSector)
             {
                 float cone = HalfCone((Radar)sensor);
@@ -274,7 +274,7 @@ namespace JpT.NuclearOption.Fs41Wso
             var laser = aircraft.GetLaserDesignator();
             var cm = aircraft.countermeasureManager;
             Flag(390, "LSR", laser && laser.LasedTargetCount() > 0);
-            Flag(440, "RDR", sensor && sensor.IsOperational() && sensor.activated);
+            Flag(440, "RDR", Fs41Multicrew.RearRadar(aircraft) == Fs41WsoControls.RadarMode.On);
             Flag(490, "FLA", cm != null && cm.TryGetFlareEjector(out var bank) && bank && bank.GetAmmo() > 0);
             Flag(540, "NAV", navLights && LightsOn(navLights));
 

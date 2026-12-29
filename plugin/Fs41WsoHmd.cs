@@ -210,7 +210,7 @@ namespace JpT.NuclearOption.Fs41Wso
 
             int tracks = 0;
             foreach (Unit contact in Fs41WsoControls.Targets(aircraft)) ++tracks;
-            string radar = !aircraft.radar ? "RDR N/A" : aircraft.radar.activated ? "RDR ON" : "RDR STBY";
+            string radar = "RDR " + Fs41WsoControls.RadarLabel(aircraft);
             sensorStatus = $"{radar}   TRK {tracks:00}";
             var cm = aircraft.countermeasureManager;
             string flares = cm != null && cm.TryGetFlareEjector(out var bank) && bank ? bank.GetAmmo().ToString() : "--";

@@ -34,6 +34,26 @@ namespace JpT.NuclearOption.Fs41Wso
                 prefix: new HarmonyMethod(typeof(Fs41WsoControls), nameof(KeepWsoCountermeasure)));
         }
 
+        internal enum RadarMode : byte { Unknown, Standby, On, Failed, Missing }
+
+        internal static RadarMode ReadRadar(Aircraft plane)
+        {
+            if (!plane || !plane.radar) return RadarMode.Missing;
+            if (!plane.radar.IsOperational()) return RadarMode.Failed;
+            return plane.radar.activated ? RadarMode.On : RadarMode.Standby;
+        }
+
+        internal static string RadarLabel(Aircraft plane)
+        {
+            switch (Fs41Multicrew.RearRadar(plane))
+            {
+                case RadarMode.On: return "ON";
+                case RadarMode.Standby: return "STBY";
+                case RadarMode.Failed: return "FAIL";
+                default: return "N/A";
+            }
+        }
+
         internal static bool Owns(Aircraft aircraft)
         {
             return aircraft && aircraft.Identity.IsSpawned && aircraft.LocalSim && aircraft.definition &&
@@ -126,7 +146,7 @@ namespace JpT.NuclearOption.Fs41Wso
                     return true;
 
                 case Fs41WsoAction.ToggleRadar:
-                    if (!aircraft.radar) return false;
+                    if (!aircraft.radar || !aircraft.radar.IsOperational()) return false;
                     if (Fs41Multicrew.IsAiWso(aircraft)) SetRadar(aircraft, !aircraft.radar.activated);
                     else aircraft.CmdToggleRadar();
                     return true;
