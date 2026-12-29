@@ -8,9 +8,15 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.6** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+Run **0.1.7** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
 
 The WSO visor uses the game's HUD filters for the active weapon and its safety state. Switching to an air-to-air missile lets ordinary ground contacts shrink to dots according to your HUD settings. Newly spotted or designated targets can still show full icons.
+
+On either **TAC** page, hold **Alt** and click **+** to increase the displayed range or **−** to decrease it. The two main displays and the side repeater share the same scale. Choose 10, 20, 40, 80 or 160 km (5, 10, 20, 40 or 80 NM). The scope starts at 40 km or 20 NM. Changing the scale leaves radar detection and target selection unchanged.
+
+The scope is heading-up. Read relative bearings clockwise in tens of degrees (09 is right, 18 is aft). The small compass and HDG show your heading. The shaded sector follows the radar, with a pulse on each scan. Team contacts may appear outside that sector. Diamonds mark aircraft, dots mark ground units, triangles mark ships and chevrons mark missiles. Selected contacts are circled in amber.
+
+TRKS counts contacts inside the displayed radius. The right column follows the designated target even beyond the display range. BRG and HDG show absolute bearing and target heading. Positive CLS means closing. LAST indicates a last-known position. LSR, RDR, FLA and NAV indicate active laser designation, operating radar, flares remaining and navigation lights.
 
 1. Choose **Pilot** or **WSO** on the Eclipse. The list shows players on your team waiting for the other seat.
 2. As WSO, press **Join** beside a pilot. As pilot, press **Invite** beside a WSO. The other player can **Accept** or **Decline**. A request reserves both players for up to 25 seconds. Use **Withdraw** to return to the list.

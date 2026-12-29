@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.6](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.6/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.7](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.7/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -14,7 +14,7 @@
 
 ## Choose your crew
 
-**Use v0.1.6 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.7 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |
@@ -45,6 +45,16 @@ Look down to read the displays. The flight instruments fade while the native not
 ![Flight and stores displays, countermeasures and tactical scope](images/down.png)
 
 The cockpit images show the v0.1.0 flight test. The selector images show v0.1.2.
+
+## Tactical display in v0.1.7
+
+Open **TAC** on either rear display. Hold **Alt** and click **+** to see farther or **−** to focus on nearby contacts. Both displays and the side repeater use the same scale, from **10 to 160 km** or **5 to 80 NM**. Changing the scale keeps your target selected and leaves the radar alone.
+
+![Rear tactical display at 40 km with a designated Ifrit and three contacts](images/tac-40.png)
+
+The top of the scope points along your nose. **09** is off your right wing and **18** is behind you. The shaded sector pulses with the radar scan. Datalink tracks can appear beyond it.
+
+The amber circle marks your designated target. The right column keeps its range, bearing, altitude, heading and closure visible even when you zoom in past it. A positive **CLS** means the distance is shrinking. **TRKS** counts only contacts within the displayed radius.
 
 ## Ground contacts in v0.1.6
 

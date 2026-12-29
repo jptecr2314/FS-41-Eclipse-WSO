@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace JpT.NuclearOption.Fs41Wso
 {
     /// <summary>Owns the local operator's instruments for the duration of one seat assignment.</summary>
-    internal sealed class Fs41WsoDisplay : IDisposable
+    internal sealed partial class Fs41WsoDisplay : IDisposable
     {
         private const float KnotsPerMetrePerSecond = 1.9438445f;
         private const float FeetPerMetre = 3.28084f;
@@ -24,6 +24,12 @@ namespace JpT.NuclearOption.Fs41Wso
         private readonly List<Object> resources = new List<Object>();
         internal const int UpperDefault = 0, LowerDefault = 2;
         private readonly int[] pages = { UpperDefault, LowerDefault };
+        // Both main displays and the side repeater share the operator's scope.
+        private static readonly int[] RangeKm = { 10, 20, 40, 80, 160 };
+        private static readonly int[] RangeNm = { 5, 10, 20, 40, 80 };
+        private static readonly RectInt RangePlus = new RectInt(330, 221, 38, 25);
+        private static readonly RectInt RangeMinus = new RectInt(330, 251, 38, 25);
+        private int rangeIndex = 2;
         private GameObject panel;
         private RearMfdCanvas canvas;
         private MeshFilter panelMesh;
@@ -64,6 +70,7 @@ namespace JpT.NuclearOption.Fs41Wso
             var screen = aircraft.cockpit.GetComponentsInChildren<MeshRenderer>(true)
                 .First(r => r.name == "TacScreen" && r.sharedMaterial);
             cockpitPart = aircraft.cockpit;
+            navLights = aircraft.GetComponentInChildren<NavLights>(true);
             panel = new GameObject(PanelName) { layer = screen.gameObject.layer };
             panel.transform.SetParent(screen.transform, false);
             panel.transform.SetPositionAndRotation(aircraft.transform.position, aircraft.transform.rotation);
@@ -158,6 +165,7 @@ namespace JpT.NuclearOption.Fs41Wso
             float now = Time.unscaledTime;
             if (now < nextDraw) return;
             nextDraw = now + .1f;
+            UpdateScope();
             canvas.Begin();
             for (int screen = 0; screen < pages.Length; screen++)
                 DrawPage(screen, pages[screen]);
@@ -251,8 +259,15 @@ namespace JpT.NuclearOption.Fs41Wso
         private void DrawPage(int screen, int page)
         {
             canvas.Screen(screen);
-            canvas.Text(16, 8, 372, 29, PageNames[page], 24, canvas.Green);
             bool focused = screen == focusedScreen;
+            if (page == 1) DrawTactical(screen: screen);
+            else DrawStandardPage(screen, page, focused);
+            DrawTabs(page, focused);
+        }
+
+        private void DrawStandardPage(int screen, int page, bool focused)
+        {
+            canvas.Text(16, 8, 372, 29, PageNames[page], 24, canvas.Green);
             if (focused) canvas.Box(388, 6, 195, 30, canvas.Green);
             canvas.Text(391, 8, 184, 26, focused ? (pageOpen ? "ACTIVE" : "SELECT") : "LIVE",
                 17, focused ? canvas.Green : canvas.Dim, RearMfdCanvas.Align.Right);
@@ -260,10 +275,13 @@ namespace JpT.NuclearOption.Fs41Wso
             switch (page)
             {
                 case 0: DrawFlight(screen); break;
-                case 1: DrawTactical(); break;
                 case 2: DrawStores(); break;
                 case 3: DrawSystems(); break;
             }
+        }
+
+        private void DrawTabs(int page, bool focused)
+        {
             canvas.Line(14, 288, 586, 288, canvas.Dim);
             for (int tab = 0; tab < TabNames.Length; tab++)
             {
@@ -342,66 +360,16 @@ namespace JpT.NuclearOption.Fs41Wso
             canvas.Text(x + 2, mid - 15, 88, 30, Number(value), 24, RearMfdCanvas.White, RearMfdCanvas.Align.Center);
         }
 
-        private void DrawTactical(bool repeater = false)
+        private void DrawRangeKey(RectInt key, bool plus, bool available)
         {
-            bool metric = PlayerSettings.unitSystem == PlayerSettings.UnitSystem.Metric;
-            const int x = 157, y = 167, radius = 108;
-            float range = metric ? 40000f : 20f * 1852f;
-            canvas.Box(15, 50, 286, 229, canvas.Rule);
-            for (int ring = 1; ring <= 4; ring++)
-                canvas.Arc(x, y, radius * ring / 4f, 0, 360, canvas.Rule);
-            float horizontal = radius * canvas.UnitX;
-            canvas.Line(x - horizontal, y, x + horizontal, y, canvas.Rule);
-            canvas.Line(x, y - radius, x, y + radius, canvas.Rule);
-            canvas.Line(x, y - 7, x - 7, y + 5, canvas.Green, 2f);
-            canvas.Line(x, y - 7, x + 7, y + 5, canvas.Green, 2f);
-            canvas.Text(21, 52, 95, 24, metric ? "40 KM" : "20 NM", 16, canvas.Dim);
-            canvas.Text(199, 52, 96, 24, "HDG " + Bearing(aircraft.transform.eulerAngles.y), 16,
-                canvas.Dim, RearMfdCanvas.Align.Right);
-
-            Quaternion yaw = Quaternion.Euler(0f, -aircraft.transform.eulerAngles.y, 0f);
-            var origin = aircraft.transform.position;
-            var selected = aircraft.weaponManager ? aircraft.weaponManager.GetTargetList() : null;
-            int count = 0;
-            foreach (var target in Fs41WsoControls.Targets(aircraft))
-            {
-                Vector3 delta = yaw * (target.transform.position - origin);
-                if (new Vector2(delta.x, delta.z).sqrMagnitude > range * range) continue;
-                count++;
-                var point = new Vector2(x + horizontal * delta.x / range, y - radius * delta.z / range);
-                bool designated = selected != null && selected.Contains(target);
-                Color32 tint = designated ? canvas.Amber : canvas.Green;
-                if (target is Aircraft || target is Missile)
-                {
-                    canvas.Line(point + new Vector2(0, -5), point + new Vector2(-5, 0), tint);
-                    canvas.Line(point + new Vector2(-5, 0), point + new Vector2(0, 5), tint);
-                    canvas.Line(point + new Vector2(0, 5), point + new Vector2(5, 0), tint);
-                    canvas.Line(point + new Vector2(5, 0), point + new Vector2(0, -5), tint);
-                }
-                else canvas.Box(Mathf.RoundToInt(point.x) - 4, Mathf.RoundToInt(point.y) - 4, 9, 9, tint);
-            }
-
-            if (repeater)
-            {
-                canvas.Text(19, 287, 274, 34, "TRACKS   " + count, 26, canvas.Green);
-                return;
-            }
-            canvas.Text(320, 53, 253, 29, "TACTICAL DATA", 20, canvas.Green);
-            Readout(319, 87, 264, "RADAR", RadarState());
-            Readout(319, 118, 264, "TRACKS IN RANGE", count.ToString(CultureInfo.InvariantCulture));
-            canvas.Line(319, 151, 583, 151, canvas.Rule);
-            canvas.Text(320, 159, 257, 27, "DESIGNATED", 17, canvas.Dim);
-            var designation = selected?.FirstOrDefault(target => target);
-            if (designation)
-            {
-                Vector3 offset = designation.transform.position - origin;
-                canvas.Text(320, 184, 257, 33, designation.unitName.ToUpperInvariant(), 24, RearMfdCanvas.White);
-                Readout(319, 220, 264, "BRG", Bearing(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg));
-                Readout(319, 250, 264, "RANGE", Number(offset.magnitude / (metric ? 1000f : 1852f), "0.0") +
-                    (metric ? " KM" : " NM"));
-            }
-            else canvas.Text(320, 184, 257, 33, "NO TARGET", 21, canvas.Dim);
+            var ink = available ? canvas.Green : canvas.Rule;
+            canvas.Fill(key.x, key.y, key.width, key.height, RearMfdCanvas.Rail);
+            canvas.Box(key.x, key.y, key.width, key.height, available ? canvas.Dim : canvas.Rule);
+            var c = key.center;
+            canvas.Line(c.x - 10, c.y, c.x + 10, c.y, ink, 3f);
+            if (plus) canvas.Line(c.x, c.y - 8, c.x, c.y + 8, ink, 3f);
         }
+
 
         private static RectInt StoreCell(int count, int i)
         {
@@ -413,7 +381,17 @@ namespace JpT.NuclearOption.Fs41Wso
 
         internal void Activate(int screen, float x, float y)
         {
-            if (!Interactive || !aircraft || (uint)screen >= pages.Length || pages[screen] != 2) return;
+            if (!Interactive || !aircraft || (uint)screen >= pages.Length) return;
+            if (pages[screen] == 1)
+            {
+                var point = Vector2Int.FloorToInt(new Vector2(x, y));
+                if (RangePlus.Contains(point) && rangeIndex < RangeKm.Length - 1) rangeIndex++;
+                else if (RangeMinus.Contains(point) && rangeIndex > 0) rangeIndex--;
+                else return;
+                nextDraw = 0f;
+                return;
+            }
+            if (pages[screen] != 2) return;
             if (x >= 416 && x < 585 && y >= 50 && y < 91)
             {
                 Fs41WsoView.ReleaseStore(aircraft);
@@ -539,6 +517,7 @@ namespace JpT.NuclearOption.Fs41Wso
         {
             if (disposed) return;
             disposed = true;
+            BindRadar(null);
             if (panel) { panel.SetActive(false); panel.transform.SetParent(null, false); Object.Destroy(panel); }
             canvas?.Dispose();
             foreach (var resource in resources)
@@ -806,6 +785,12 @@ namespace JpT.NuclearOption.Fs41Wso
         internal void Arc(float x, float y, float radius, float from, float to, Color32 color, float thickness = 1.25f) =>
             Stroke(color, thickness).Arc(new Vector2(x, y), radius, from, to);
 
+        internal void Sector(Vector2 center, float radius, float from, float to, Color32 color) =>
+            Stroke(color, 0).Arc(center, radius, from, to, RearMfdStroke.Shape.Sector);
+
+        internal void Ticks(Vector2 center, float radius, Color32 color) =>
+            Stroke(color, 1.5f).Arc(center, radius, 0, 360, RearMfdStroke.Shape.Ticks);
+
         public void Dispose()
         {
             if (camera) camera.targetTexture = null;
@@ -821,35 +806,62 @@ namespace JpT.NuclearOption.Fs41Wso
         internal float Thickness;
         private Vector2 start, end;
         private float radius, fromAngle, toAngle;
-        private bool curved;
+        internal enum Shape { Line, Arc, Sector, Ticks }
+        private Shape shape;
 
         internal void Line(Vector2 a, Vector2 b)
         {
             start = a;
             end = b;
-            curved = false;
+            shape = Shape.Line;
             SetVerticesDirty();
         }
 
-        internal void Arc(Vector2 center, float r, float from, float to)
+        internal void Arc(Vector2 center, float r, float from, float to, Shape mode = Shape.Arc)
         {
             start = center;
             radius = r;
             fromAngle = from;
             toAngle = to;
-            curved = true;
+            shape = mode;
             SetVerticesDirty();
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            bool curved = shape != Shape.Line;
             int count = curved ? Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(toAngle - fromAngle) / 3f)) : 1;
             Vector2 previous = curved ? Polar(fromAngle) : start;
             var solid = (Color32)color;
             var clear = solid;
             clear.a = 0;
             float half = Thickness * .5f;
+            if (shape == Shape.Ticks)
+            {
+                // One retained graphic for the whole azimuth scale.
+                for (int i = 0; i < 72; i++)
+                {
+                    bool major = i % 6 == 0;
+                    var a = Polar(i * 5);
+                    var b = start + (a - start) * (1 + (major ? 5f : i % 2 == 0 ? 4f : 2f) / radius);
+                    var dir = (b - a).normalized;
+                    var normal = new Vector2(-dir.y, dir.x);
+                    float h = major ? 1.25f : half;
+                    Strip(mesh, a, b, normal, -h, h, solid, solid);
+                }
+                return;
+            }
+            if (shape == Shape.Sector)
+            {
+                mesh.AddVert(Point(start), solid, Vector2.zero);
+                for (int i = 0; i <= count; i++)
+                {
+                    mesh.AddVert(Point(Polar(Mathf.Lerp(fromAngle, toAngle, (float)i / count))), clear, Vector2.zero);
+                    if (i > 0) mesh.AddTriangle(0, i, i + 1);
+                }
+                return;
+            }
             for (int i = 1; i <= count; i++)
             {
                 Vector2 next = curved ? Polar(Mathf.Lerp(fromAngle, toAngle, (float)i / count)) : end;
