@@ -2,7 +2,7 @@
 
 **Fly the Eclipse from the rear seat.** Let a teammate or the AI fly while you manage the radar, select targets, release stores and operate countermeasures.
 
-[Download v0.1.9](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.9/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
+[Download v0.1.9.1](https://github.com/jptecr2314/TOP-SECRET-PROJECT-DO-NOT-ENTER/releases/download/v0.1.9.1/FS-41-Eclipse-WSO.zip) · [Controls and installation](plugin/README.md) · [Source](plugin/) · [Credits](plugin/NOTICES.md)
 
 ![WSO view over the upper display with a designated track](images/forward.png)
 
@@ -12,7 +12,11 @@
 2. Merge the BepInEx folder from **FS-41-Eclipse-WSO.zip** into the game folder. Keep only one copy of Fs41Wso.dll. The aircraft is a separate download. No KR-67 or FS-20 package is required.
 3. Choose the Eclipse and select **WSO**. In single player, use your own airframe and press **Fly with AI Pilot**. In multiplayer, run the same versions on the host and clients and choose the same faction.
 
-## WSO navigation in v0.1.9
+## Shared kill credit in v0.1.9.1
+
+The pilot and WSO now appear together in the kill feed when the Eclipse gets the kill. Two players split the aircraft’s points and personal payout equally. A pilot flying alone or a WSO with an AI pilot receives the full share. The game checks the crew at the time of destruction and awards the faction once.
+
+## WSO navigation
 
 Open the full map and select **NAV**. With an AI pilot, you can plan the flight from the rear seat. With a human pilot, your route appears on the map and your steering cues appear on the pilot’s HUD. The pilot keeps flight control.
 
@@ -26,7 +30,7 @@ NAV uses a free side key. The TNK slot shown here was reserved for testing. No t
 
 ## Choose your crew
 
-**Use v0.1.9 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
+**Use v0.1.9.1 on the server and both seats.** You can switch weapons and toggle radar in quick succession, even when both inputs reach the server together. Choose a seat to see teammates waiting for the other one.
 
 | WSO chooses a pilot | Pilot reviews the request | Both seats confirmed |
 | --- | --- | --- |

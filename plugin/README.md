@@ -8,7 +8,13 @@ Use Nuclear Option 0.35.4, BepInEx 5.4.23.6, Blueprinter 2.2.2 and Aryx's FS-41 
 
 ## Multiplayer
 
-Run **0.1.9** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+Run **0.1.9.1** on the server and all players using crew features. The rear weapon indicator updates after a launch without switching weapons. Looking at the MFDs hides the flight instruments while keeping the native notch cue available.
+
+### Shared kill credit
+
+When two players fly together, they split the Eclipse's score and personal payout **50/50**, regardless of who fired. This also applies to partial damage credit. A solo pilot or a WSO flying with AI gets the full personal share. The faction receives its usual points and funds once.
+
+The crew at the time of destruction gets the credit. If the Eclipse is the credited attacker, the kill feed shows both names in a single line.
 
 ## WSO navigation
 

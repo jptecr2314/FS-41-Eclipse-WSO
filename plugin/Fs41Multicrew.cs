@@ -21,7 +21,7 @@ namespace JpT.NuclearOption.Fs41Wso
         List, Listed, Available, Open, Close, Join, Leave, PilotSeat, GuestSeat, Closed, RequestAction, RunAction,
         Refused, PilotActionResult, GuestActionResult, QueueCrew, CancelQueue, QueueState,
         EjectRear, RearEjectionCanopy, CrewLoss, CrewEjected, RequestAiPilot,
-        CrewList, Candidate, QuickMatch, Invite, Accept, Decline, RadarChanged, NavOrder, NavUpdate
+        CrewList, Candidate, QuickMatch, Invite, Accept, Decline, RadarChanged, NavOrder, NavUpdate, CrewKill
     }
 }
 
@@ -596,6 +596,9 @@ namespace JpT.NuclearOption.Fs41Wso
                 case Fs41CrewOp.CrewLoss:
                     ReceiveCrewLoss(msg);
                     break;
+                case Fs41CrewOp.CrewKill:
+                    pendingCrewKill = msg;
+                    break;
                 case Fs41CrewOp.CrewEjected:
                     ReceiveCrewEjection(msg);
                     break;
@@ -694,6 +697,7 @@ namespace JpT.NuclearOption.Fs41Wso
             if (client != null && client.IsConnected && client.MessageHandler != null && client.MessageHandler != clientHandler)
             {
                 crewLosses.Clear();
+                pendingCrewKill = default;
                 clientHandler = client.MessageHandler;
                 clientHandler.RegisterHandler<FS41CrewOpsPacket>(OnClientMessage, allowUnauthenticated: false);
             }
@@ -703,6 +707,7 @@ namespace JpT.NuclearOption.Fs41Wso
                 ClearGuest();
                 ClearPilot();
                 crewLosses.Clear();
+                pendingCrewKill = default;
                 available.Clear();
                 ClearLocalQueue();
                 waitingUntil = 0;
